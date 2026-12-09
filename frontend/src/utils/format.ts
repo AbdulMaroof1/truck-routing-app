@@ -5,6 +5,7 @@ const etaFormatter = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
   hour: 'numeric',
   minute: '2-digit',
+  hour12: true,
 })
 
 export function formatMiles(miles: number): string {
