@@ -67,7 +67,7 @@ No Travel miles are ranked first so a blocked route is never preferred over a me
 
 ## Running locally
 
-Requirements: Python 3.13, Node.js 22, a free [GraphHopper API key](https://www.graphhopper.com/) (no card needed).
+Requirements: Python 3.12+, Node.js 22, a free [GraphHopper API key](https://www.graphhopper.com/) (no card needed).
 
 ### Backend
 
@@ -135,13 +135,23 @@ Provider failures return 502, rate limits 503, validation errors 400.
 
 ## Deployment
 
-**Backend on Render.** `render.yaml` defines the service. Create a Blueprint from the repository, then set `GRAPHHOPPER_API_KEY` and `CORS_ALLOWED_ORIGINS` (the Vercel URL). Gunicorn runs one worker with four threads so the in-memory cache is shared between the plan and heatmap requests.
+Both apps run on Vercel as two projects from the same repository.
 
-**Frontend on Vercel.** Import the repository, set the root directory to `frontend` and `VITE_API_BASE_URL` to the Render URL followed by `/api`.
+**Backend.** Import the repository with the root directory set to `backend`. `vercel.json` serves the Django WSGI app as a Python function. Set these environment variables:
+
+| Variable | Value |
+|---|---|
+| `DJANGO_SECRET_KEY` | a long random string |
+| `DJANGO_DEBUG` | `False` |
+| `DJANGO_ALLOWED_HOSTS` | `.vercel.app` |
+| `GRAPHHOPPER_API_KEY` | your key |
+| `CORS_ALLOWED_ORIGINS` | the frontend URL, e.g. `https://your-app.vercel.app` |
+
+**Frontend.** Import the repository again with the root directory set to `frontend` and `VITE_API_BASE_URL` set to the backend URL followed by `/api`.
 
 ## Limitations
 
 - GraphHopper's free plan routes cars, not trucks, so bridge heights and weight restrictions are not considered. A truck-aware provider would replace only `routing.py`.
 - The free GraphHopper plan has daily and per-minute limits. Route options are cached for 10 minutes and forecasts for 30.
-- The cache is in process memory. Several instances would need Redis.
+- The cache is in process memory. Serverless instances do not share it, so a cold instance calls the providers again. Redis would fix this.
 - Weather is read from the nearest forecast hour and a 0.1° grid cell, which matches the resolution of the underlying models.

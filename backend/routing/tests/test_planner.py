@@ -96,11 +96,11 @@ def test_plan_trip_samples_weather_at_checkpoint_eta(mock_provider: Installer) -
 
     plan = plan_trip(request)
 
-    for checkpoint in plan.routes[0].checkpoints:
-        eta = checkpoint.position.eta
-        midnight = eta.replace(hour=0, minute=0, second=0, microsecond=0)
-        hours_since_midnight = round((eta - midnight).total_seconds() / 3600)
-        assert checkpoint.weather.wind_mph == hours_since_midnight
+    checkpoints = plan.routes[0].checkpoints
+    forecast_start = checkpoints[0].position.eta.replace(hour=0, minute=0, second=0, microsecond=0)
+    for checkpoint in checkpoints:
+        hours_from_start = (checkpoint.position.eta - forecast_start).total_seconds() / 3600
+        assert checkpoint.weather.wind_mph == round(hours_from_start)
 
 
 @pytest.mark.usefixtures("fake_routes")

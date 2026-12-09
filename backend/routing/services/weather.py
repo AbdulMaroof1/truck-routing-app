@@ -37,7 +37,7 @@ def get_forecasts(
     if not missing:
         return forecasts
 
-    batches = list(batched(missing, LOCATIONS_PER_REQUEST, strict=False))
+    batches = list(batched(missing, LOCATIONS_PER_REQUEST))
     with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL_REQUESTS, len(batches))) as pool:
         results = pool.map(lambda batch: _fetch_batch(batch, start_date, end_date), batches)
         fetched = {location: forecast for batch in results for location, forecast in batch}
