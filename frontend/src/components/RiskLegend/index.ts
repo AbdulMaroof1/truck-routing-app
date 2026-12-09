@@ -1,0 +1,1 @@
+export { RiskLegend } from './RiskLegend'

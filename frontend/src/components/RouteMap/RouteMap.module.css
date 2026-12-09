@@ -1,0 +1,40 @@
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 200px;
+  font-size: 13px;
+}
+
+.popupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.popupEta {
+  color: var(--text-muted);
+}
+
+.popupTable {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.popupTable th {
+  text-align: left;
+  font-weight: 600;
+  padding: 2px 0;
+}
+
+.popupTable td {
+  padding: 2px 0 2px 8px;
+  text-align: right;
+}
+
+.popupNote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--danger);
+}

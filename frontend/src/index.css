@@ -1,3 +1,16 @@
+:root {
+  --surface: #ffffff;
+  --surface-hover: #f1f4f8;
+  --background: #f5f7fa;
+  --border: #dde3ea;
+  --text: #1f2933;
+  --text-muted: #5f6b7a;
+  --accent: #1c64f2;
+  --accent-soft: #e1ebfe;
+  --danger: #d92d20;
+  --shadow: 0 2px 10px rgba(16, 24, 40, 0.12);
+}
+
 *,
 *::before,
 *::after {
@@ -18,7 +31,23 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
-  color: #1f2933;
-  background: #f5f7fa;
+  color: var(--text);
+  background: var(--background);
   -webkit-font-smoothing: antialiased;
+}
+
+input {
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
