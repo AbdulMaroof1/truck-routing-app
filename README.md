@@ -4,9 +4,28 @@ Plans truck routes that balance forecast weather risk, load weight and travel ti
 
 Enter an origin, destination, departure time and load weight. The app fetches three route options, samples the forecast at every checkpoint for the hour the truck is expected to arrive there, rates each checkpoint with the risk and load rules, and recommends the safest route. A corridor heatmap with a 0–48 hour slider shows how the weather develops along the trip.
 
+**Live app:** https://truck-routing-app-b9f5.vercel.app
+
 - **Frontend:** React 19, TypeScript, Vite, MapLibre GL (`@vis.gl/react-maplibre`)
 - **Backend:** Django 6, Django REST Framework
 - **Providers:** GraphHopper (routing), Photon (geocoding, with Open-Meteo geocoding as a fallback when Photon is slow or failing), Open-Meteo (weather), OpenFreeMap (base map)
+- **Hosting:** Vercel for both apps; the backend runs as a Python serverless function
+
+### Versions
+
+| Component | Version |
+|---|---|
+| Python | 3.12+ (developed on 3.13) |
+| Django | 6.1.4 |
+| Django REST Framework | 3.18.3 |
+| django-cors-headers | 4.9.0 |
+| httpx | 0.29.0 |
+| Node.js | 22.10+ |
+| React | 19.3 |
+| TypeScript | 5.9 |
+| Vite | 6.4 |
+| MapLibre GL | 5.24 |
+| @vis.gl/react-maplibre | 8.1 |
 
 ## How it works
 
@@ -67,7 +86,7 @@ No Travel miles are ranked first so a blocked route is never preferred over a me
 
 ## Running locally
 
-Requirements: Python 3.12+, Node.js 22, a free [GraphHopper API key](https://www.graphhopper.com/) (no card needed).
+Requirements: Python 3.12+, Node.js 22.10+, a free [GraphHopper API key](https://www.graphhopper.com/) (no card needed).
 
 ### Backend
 
