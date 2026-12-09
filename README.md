@@ -6,7 +6,7 @@ Enter an origin, destination, departure time and load weight. The app fetches th
 
 - **Frontend:** React 19, TypeScript, Vite, MapLibre GL (`@vis.gl/react-maplibre`)
 - **Backend:** Django 6, Django REST Framework
-- **Providers:** GraphHopper (routing), Photon (geocoding), Open-Meteo (weather), OpenFreeMap (base map)
+- **Providers:** GraphHopper (routing), Photon (geocoding, with Open-Meteo geocoding as a fallback when Photon is slow or failing), Open-Meteo (weather), OpenFreeMap (base map)
 
 ## How it works
 

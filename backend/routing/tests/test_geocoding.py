@@ -78,10 +78,79 @@ def test_geocode_raises_when_nothing_found(mock_provider: Installer) -> None:
         geocode("nowhere")
 
 
-def test_search_places_wraps_provider_failure(mock_provider: Installer) -> None:
+FALLBACK_DALLAS = {
+    "name": "Dallas",
+    "latitude": 32.78,
+    "longitude": -96.81,
+    "admin1": "Texas",
+    "country": "United States",
+}
+
+
+def by_host(
+    photon: Callable[[httpx.Request], httpx.Response],
+    fallback: Callable[[httpx.Request], httpx.Response],
+) -> Callable[[httpx.Request], httpx.Response]:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "photon.komoot.io":
+            return photon(request)
+        return fallback(request)
+
+    return handler
+
+
+def fallback_response(*results: dict[str, Any]) -> Callable[[httpx.Request], httpx.Response]:
+    def handler(request: httpx.Request) -> httpx.Response:
+        body: dict[str, Any] = {"results": list(results)} if results else {}
+        return httpx.Response(200, json=body)
+
+    return handler
+
+
+def photon_timeout(request: httpx.Request) -> httpx.Response:
+    raise httpx.ReadTimeout("timed out", request=request)
+
+
+def test_search_places_falls_back_when_photon_times_out(mock_provider: Installer) -> None:
+    mock_provider(by_host(photon_timeout, fallback_response(FALLBACK_DALLAS)))
+
+    places = search_places("Dallas")
+
+    assert [place.label for place in places] == ["Dallas, Texas, United States"]
+    assert places[0].coordinate == Coordinate(lat=32.78, lon=-96.81)
+
+
+def test_search_places_falls_back_when_photon_errors(mock_provider: Installer) -> None:
+    mock_provider(by_host(lambda request: httpx.Response(502), fallback_response(FALLBACK_DALLAS)))
+
+    assert geocode("Dallas").label == "Dallas, Texas, United States"
+
+
+def test_fallback_without_results_finds_nothing(mock_provider: Installer) -> None:
+    mock_provider(by_host(photon_timeout, fallback_response()))
+
+    with pytest.raises(PlaceNotFoundError):
+        geocode("nowhere")
+
+
+def test_fallback_is_not_called_when_photon_succeeds(mock_provider: Installer) -> None:
+    hosts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        hosts.append(request.url.host)
+        return httpx.Response(200, json={"features": [DALLAS_FEATURE]})
+
+    mock_provider(handler)
+
+    search_places("Dallas")
+
+    assert hosts == ["photon.komoot.io"]
+
+
+def test_search_places_raises_when_both_providers_fail(mock_provider: Installer) -> None:
     mock_provider(lambda request: httpx.Response(503))
 
-    with pytest.raises(ProviderError, match="Photon returned status 503"):
+    with pytest.raises(ProviderError, match="Open-Meteo geocoding returned status 503"):
         search_places("Dallas")
 
 

@@ -23,10 +23,15 @@ client = httpx.Client(
 )
 
 
-def get_json(provider: str, url: str, params: QueryParams) -> Any:
+def get_json(
+    provider: str,
+    url: str,
+    params: QueryParams,
+    timeout: float = REQUEST_TIMEOUT_SECONDS,
+) -> Any:
     # httpx error messages include the request URL, which carries API keys.
     try:
-        response = client.get(url, params=list(params))
+        response = client.get(url, params=list(params), timeout=timeout)
     except httpx.TimeoutException:
         raise ProviderError(f"{provider} timed out.") from None
     except httpx.HTTPError:

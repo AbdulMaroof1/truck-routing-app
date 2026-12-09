@@ -1,11 +1,20 @@
+import logging
+from collections.abc import Iterable
 from typing import Any
 
 from routing.domain import Coordinate, Place
 from routing.services.caching import get_or_compute, make_cache_key
-from routing.services.http import get_json
+from routing.services.http import ProviderError, get_json
 
-PROVIDER = "Photon"
+logger = logging.getLogger(__name__)
+
+PHOTON_PROVIDER = "Photon"
 PHOTON_URL = "https://photon.komoot.io/api/"
+PHOTON_TIMEOUT_SECONDS = 4
+
+FALLBACK_PROVIDER = "Open-Meteo geocoding"
+FALLBACK_URL = "https://geocoding-api.open-meteo.com/v1/search"
+
 SUGGESTION_LIMIT = 5
 GEOCODE_CACHE_SECONDS = 24 * 60 * 60
 
@@ -28,26 +37,56 @@ def geocode(query: str) -> Place:
 
 
 def _fetch_places(query: str, limit: int) -> list[Place]:
-    body = get_json(PROVIDER, PHOTON_URL, [("q", query), ("limit", str(limit)), ("lang", "en")])
-    return [_parse_feature(feature) for feature in body.get("features", [])]
+    try:
+        return _fetch_photon(query, limit)
+    except ProviderError as error:
+        logger.warning("%s; using %s", error, FALLBACK_PROVIDER)
+        return _fetch_fallback(query, limit)
 
 
-def _parse_feature(feature: dict[str, Any]) -> Place:
+def _fetch_photon(query: str, limit: int) -> list[Place]:
+    body = get_json(
+        PHOTON_PROVIDER,
+        PHOTON_URL,
+        [("q", query), ("limit", str(limit)), ("lang", "en")],
+        timeout=PHOTON_TIMEOUT_SECONDS,
+    )
+    return [_parse_photon_feature(feature) for feature in body.get("features", [])]
+
+
+def _fetch_fallback(query: str, limit: int) -> list[Place]:
+    body = get_json(
+        FALLBACK_PROVIDER,
+        FALLBACK_URL,
+        [("name", query), ("count", str(limit)), ("language", "en"), ("format", "json")],
+    )
+    return [_parse_fallback_result(result) for result in body.get("results", [])]
+
+
+def _parse_photon_feature(feature: dict[str, Any]) -> Place:
     lon, lat = feature["geometry"]["coordinates"][:2]
-    return Place(label=_label(feature["properties"]), coordinate=Coordinate(lat=lat, lon=lon))
-
-
-def _label(properties: dict[str, Any]) -> str:
+    properties = feature["properties"]
     street_address = " ".join(
         part for part in (properties.get("housenumber"), properties.get("street")) if part
     )
-    candidates = (
-        properties.get("name") or street_address,
-        properties.get("city"),
-        properties.get("state"),
-        properties.get("country"),
+    label = _join_unique(
+        (
+            properties.get("name") or street_address,
+            properties.get("city"),
+            properties.get("state"),
+            properties.get("country"),
+        )
     )
+    return Place(label=label, coordinate=Coordinate(lat=lat, lon=lon))
 
+
+def _parse_fallback_result(result: dict[str, Any]) -> Place:
+    label = _join_unique((result.get("name"), result.get("admin1"), result.get("country")))
+    coordinate = Coordinate(lat=result["latitude"], lon=result["longitude"])
+    return Place(label=label, coordinate=coordinate)
+
+
+def _join_unique(candidates: Iterable[str | None]) -> str:
     parts: list[str] = []
     for candidate in candidates:
         if candidate and candidate not in parts:
